@@ -1,0 +1,51 @@
+{
+        "compatibility_date": "2026-02-09",
+        "main": "src/index.ts",
+        "name": "promptgen",
+        "upload_source_maps": true,
+        "account_id": "334a2b0f2b4101e519fc0a708ad56e21",
+        "vars": {
+                "CF_ACCESS_TEAM_DOMAIN": "https://korawin.cloudflareaccess.com",
+                "CF_ACCESS_AUD": "10a68bc9b4ab2ef8c2ebbb07937c84a0d6d4d34fbf69462aaef1671f6dce81a4",
+                "GEMINI_MODEL": "gemini-3-flash-preview",
+                "MAX_IMAGE_BYTES": "6291456"
+        },
+        "r2_buckets": [
+                {
+                        "binding": "R2_IMAGES",
+                        "bucket_name": "promptgen-images"
+                },
+                {
+                        "bucket_name": "promptgen-images",
+                        "binding": "promptgen_images",
+                        "remote": true
+                }
+        ],
+        "d1_databases": [
+                {
+                        "binding": "DB",
+                        "database_id": "c2356af6-e781-4b52-a7c7-c13d76621a9f",
+                        "database_name": "promptgen-db"
+                }
+        ],
+        "durable_objects": {
+                "bindings": [
+                        {
+                                "name": "GEMINI_DO",
+                                "class_name": "GeminiProxy"
+                        }
+                ]
+        },
+        "migrations": [
+                {
+                        "tag": "v1",
+                        "new_sqlite_classes": ["GeminiProxy"]
+                }
+        ],
+        "placement": {
+                "mode": "smart"
+        },
+        "observability": {
+                "enabled": true
+        }
+}

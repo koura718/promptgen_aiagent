@@ -1,0 +1,21 @@
+{
+	"name": "promptgen",
+	"description": "Image to prompt generator powered by Gemini Vision API",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"jose": "^5.9.0"
+	},
+	"devDependencies": {
+		"typescript": "5.9.3",
+		"wrangler": "^4.64.0"
+	},
+	"scripts": {
+		"cf-typegen": "wrangler types",
+		"check": "tsc && wrangler deploy --dry-run",
+		"deploy": "wrangler deploy",
+		"dev": "npm run seedLocalD1 && wrangler dev",
+		"predeploy": "wrangler d1 migrations apply DB --remote",
+		"seedLocalD1": "wrangler d1 migrations apply DB --local"
+	}
+}
