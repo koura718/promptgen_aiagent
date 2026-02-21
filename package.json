@@ -1,5 +1,5 @@
 {
-  "name": "promptgen",
+  "name": "promptgen_aiagent",
   "description": "Image to prompt generator powered by Gemini Vision API",
   "private": true,
   "type": "module",

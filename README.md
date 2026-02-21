@@ -1,4 +1,4 @@
-# promptgen
+# promptgen_aiagent
 
 画像をAIで解析し、画像生成用のプロンプトを自動作成するバックエンドAPI。Cloudflare Workers上で動作します。
 
@@ -86,7 +86,7 @@
   ↓ Service Token + ユーザーメール
 Cloudflare Access（JWT検証）
   ↓
-Cloudflare Worker（promptgen）  ← Smart Placement 有効
+Cloudflare Worker（promptgen_aiagent）  ← Smart Placement 有効
   ├── 認証: Access JWT検証 or Service Token認証（BYPASS_ACCESS で省略可）
   ├── 画像バリデーション（形式: PNG/JPEG/WebP、サイズ: ≤6MB）
   ├── キャッシュ確認（同一ユーザー + 同一画像 + 同一ヒント → D1照会）
@@ -120,7 +120,7 @@ Cloudflare Observability が有効になっているため、Workers のダッ�
 ## プロジェクト構成
 
 ```
-promptgen/
+promptgen_aiagent/
 ├── src/
 │   ├── index.ts           # メインWorker（ルーティング・ビジネスロジック・監査ログ）
 │   ├── access.ts          # Cloudflare Access JWT検証・認証

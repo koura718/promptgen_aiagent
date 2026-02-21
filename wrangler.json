@@ -1,7 +1,7 @@
 {
   "compatibility_date": "2026-02-09",
   "main": "src/index.ts",
-  "name": "promptgen",
+  "name": "promptgen_aiagent",
   "upload_source_maps": true,
   "account_id": "334a2b0f2b4101e519fc0a708ad56e21",
   "vars": {
