@@ -9,6 +9,7 @@ export type Env = {
   // Access
   CF_ACCESS_TEAM_DOMAIN: string;
   CF_ACCESS_AUD: string;
+  BYPASS_ACCESS?: string;
 
   // R2 / D1
   R2_IMAGES: R2Bucket;
@@ -84,7 +85,12 @@ export default {
       if (!url.pathname.startsWith("/api/")) return new Response("Not Found", { status: 404 });
 
       // Auth (Access)
-      const user = await requireAccessUser(req, env);
+      //const user = await requireAccessUser(req, env);
+      // Auth (Access) - local bypass
+      const bypass = env.BYPASS_ACCESS === "true";
+      const user = bypass
+        ? { email: "local@example.com", userKey: "localdev0000000000".slice(0, 16) }
+        : await requireAccessUser(req, env);
 
       if (url.pathname === "/api/analyze" && req.method === "POST") {
         const ct = req.headers.get("content-type") ?? "";
