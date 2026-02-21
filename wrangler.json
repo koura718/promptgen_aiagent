@@ -6,7 +6,7 @@
   "account_id": "334a2b0f2b4101e519fc0a708ad56e21",
   "vars": {
     "CF_ACCESS_TEAM_DOMAIN": "https://korawin.cloudflareaccess.com",
-    "CF_ACCESS_AUD": "10a68bc9b4ab2ef8c2ebbb07937c84a0d6d4d34fbf69462aaef1671f6dce81a4",
+    "CF_ACCESS_AUD": "2f9181fbec51ff58fc646ce1e021d61b9b160f0a5c6e4170d4afed3b617e6ced",
     "GEMINI_MODEL": "gemini-3-flash-preview",
     "MAX_IMAGE_BYTES": "6291456",
     "BYPASS_ACCESS": "true"
