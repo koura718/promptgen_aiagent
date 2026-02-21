@@ -8,6 +8,7 @@
     "CF_ACCESS_TEAM_DOMAIN": "https://korawin.cloudflareaccess.com",
     "CF_ACCESS_AUD": "2f9181fbec51ff58fc646ce1e021d61b9b160f0a5c6e4170d4afed3b617e6ced",
     "GEMINI_MODEL": "gemini-3-flash-preview",
+    "GEMINI_API_KEY": "",
     "MAX_IMAGE_BYTES": "6291456",
     "BYPASS_ACCESS": "true"
   },
