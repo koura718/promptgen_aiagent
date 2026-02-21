@@ -8,6 +8,12 @@ export interface GeminiProxyRequest {
   hint: string;
 }
 
+function requireNonEmpty(value: unknown, name: string): string {
+  const v = typeof value === "string" ? value.trim() : "";
+  if (!v) throw new Error(`${name} is required`);
+  return v;
+}
+
 export class GeminiProxy implements DurableObject {
   constructor(
     private readonly state: DurableObjectState,
@@ -17,8 +23,10 @@ export class GeminiProxy implements DurableObject {
   async fetch(request: Request): Promise<Response> {
     try {
       const params: GeminiProxyRequest = await request.json();
+      const apiKey = requireNonEmpty((params as any).apiKey, "apiKey");
+      const model = requireNonEmpty((params as any).model, "model");
       const result: Extracted = await analyzeImageToJson(
-        { GEMINI_API_KEY: params.apiKey, GEMINI_MODEL: params.model },
+        { GEMINI_API_KEY: apiKey, GEMINI_MODEL: model },
         params.mime,
         params.base64,
         params.hint

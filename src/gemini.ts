@@ -22,6 +22,12 @@ export async function analyzeImageToJson(
   base64: string,
   hint: string
 ): Promise<Extracted> {
+  if (!env.GEMINI_API_KEY || !env.GEMINI_API_KEY.trim()) {
+    throw new Error("GEMINI_API_KEY is not configured (empty)");
+  }
+  if (!env.GEMINI_MODEL || !env.GEMINI_MODEL.trim()) {
+    throw new Error("GEMINI_MODEL is not configured (empty)");
+  }
   const model = env.GEMINI_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
 

@@ -25,6 +25,16 @@ export type Env = {
   MAX_IMAGE_BYTES: string;
 };
 
+function requireNonEmptyEnv(value: string | undefined, name: string): string {
+  const v = (value ?? "").trim();
+  if (!v) {
+    throw new Error(
+      `${name} is not configured. Set it as a Worker secret/variable for the Production environment.`
+    );
+  }
+  return v;
+}
+
 function json(data: any, status = 200) {
   return new Response(JSON.stringify(data, null, 2), {
     status,
@@ -93,6 +103,10 @@ export default {
         : await requireAccessUser(req, env);
 
       if (url.pathname === "/api/analyze" && req.method === "POST") {
+        // Fail fast on missing configuration (avoid confusing upstream errors)
+        requireNonEmptyEnv(env.GEMINI_MODEL, "GEMINI_MODEL");
+        requireNonEmptyEnv(env.GEMINI_API_KEY, "GEMINI_API_KEY");
+
         const ct = req.headers.get("content-type") ?? "";
         if (!ct.includes("multipart/form-data")) {
           return new Response("Bad Request", { status: 400 });
