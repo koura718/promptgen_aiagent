@@ -40,7 +40,7 @@
             "GeminiProxy"
           ]
         }
-      ]
+      ],"name": "promptgen-aiagent"
     },
     "dev": {
       "vars": {
