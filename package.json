@@ -12,11 +12,11 @@
   },
   "scripts": {
     "cf-typegen": "pnpm exec wrangler types",
-    "check": "tsc && pnpm exec wrangler deploy --dry-run",
-    "deploy": "pnpm exec wrangler deploy",
-    "dev": "pnpm run seedLocalD1 && pnpm exec wrangler dev",
-    "predeploy": "pnpm exec wrangler d1 migrations apply DB --remote",
-    "seedLocalD1": "pnpm exec wrangler d1 migrations apply DB --local"
+    "check": "tsc && pnpm exec wrangler deploy --dry-run --env production",
+    "deploy": "pnpm exec wrangler deploy --env production",
+    "dev": "pnpm run seedLocalD1 && pnpm exec wrangler dev --env dev",
+    "predeploy": "pnpm exec wrangler d1 migrations apply DB --remote --env production",
+    "seedLocalD1": "pnpm exec wrangler d1 migrations apply DB --local --env dev"
   },
   "volta": {
     "node": "22.22.0"

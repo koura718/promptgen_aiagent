@@ -200,8 +200,11 @@ pnpm exec wrangler r2 bucket create promptgen-images
 | `GEMINI_API_KEY` | `wrangler secret put` | Google AI Studio の API キー |
 
 ```bash
-# シークレットの設定
-pnpm exec wrangler secret put GEMINI_API_KEY
+# シークレットの設定（本番）
+pnpm exec wrangler secret put GEMINI_API_KEY --env production
+
+# （任意）ローカル開発で実際に Gemini を叩く場合
+pnpm exec wrangler secret put GEMINI_API_KEY --env dev
 ```
 
 ### npm スクリプト

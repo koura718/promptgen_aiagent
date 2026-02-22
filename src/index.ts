@@ -63,7 +63,7 @@ async function callGeminiViaProxy(
   base64: string,
   hint: string
 ): Promise<Extracted> {
-  const doId = env.GEMINI_DO.newUniqueId({ locationHint: "wnam" });
+  const doId = env.GEMINI_DO.newUniqueId();
   const stub = env.GEMINI_DO.get(doId);
   const res = await stub.fetch("https://do-internal/analyze", {
     method: "POST",

@@ -2,6 +2,14 @@ import type { Extracted } from "./gemini";
 
 export type DbEnv = { DB: D1Database };
 
+type CachedGenerationRow = {
+  id: string;
+  extracted_json: string;
+  prompt_en: string;
+  image_r2_key: string;
+  created_at: string;
+};
+
 export async function findCached(
   env: DbEnv,
   userKey: string,
@@ -13,7 +21,7 @@ export async function findCached(
      FROM generations
      WHERE user_key=? AND image_sha256=? AND hint_sha256=?
      LIMIT 1`
-  ).bind(userKey, imageSha, hintSha).first();
+  ).bind(userKey, imageSha, hintSha).first<CachedGenerationRow>();
 
   return row ?? null;
 }
