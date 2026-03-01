@@ -11,8 +11,8 @@
         "CF_ACCESS_TEAM_DOMAIN": "https://korawin.cloudflareaccess.com",
         "CF_ACCESS_AUD": "2f9181fbec51ff58fc646ce1e021d61b9b160f0a5c6e4170d4afed3b617e6ced",
         "OPENROUTER_BASE_URL": "https://openrouter.ai/api/v1",
-        "OPENROUTER_DEFAULT_MODEL": "openai/gpt-4.1-mini",
-        "OPENROUTER_FALLBACK_MODEL": "mistral/mistral-small",
+        "OPENROUTER_DEFAULT_MODEL": "google/gemini-3-flash-preview",
+        "OPENROUTER_FALLBACK_MODEL": "openai/gpt-5-mini",
         "OPENROUTER_APP_REFERER": "https://kora.win",
         "OPENROUTER_APP_TITLE": "promptgen-aiagent",
         "MAX_IMAGE_BYTES": "6291456"
