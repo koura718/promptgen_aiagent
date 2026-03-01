@@ -6,11 +6,10 @@
 
 - **ランタイム**: Cloudflare Workers（`compatibility_date: 2026-02-09`）
 - **言語**: TypeScript 5.9
-- **AI**: Google Gemini API（Vision） — モデル: `gemini-3-flash-preview`
+- **AI**: OpenRouter API（Vision対応モデル） — デフォルト: `openai/gpt-4.1-mini`、フォールバック: `mistral/mistral-small`
 - **データベース**: Cloudflare D1（SQLite）
 - **ストレージ**: Cloudflare R2（画像保存）
 - **認証**: Cloudflare Access（JWT検証 + Service Token対応）
-- **地域制限対策**: Durable Objects（`locationHint: "wnam"` で米国リージョンからGemini APIを呼び出し）
 - **最適化**: Smart Placement（バックエンドサービスに近いロケーションでWorkerを実行）
 - **可観測性**: Cloudflare Observability（有効）、ソースマップアップロード（`upload_source_maps: true`）
 - **依存ライブラリ**: [jose](https://github.com/panva/jose)（JWT検証）
@@ -53,7 +52,7 @@
   - `413` — 画像サイズが `MAX_IMAGE_BYTES` を超過
   - `415` — サポートされていない画像形式（PNG / JPEG / WebP 以外）
   - `401` — 認証失敗（`BYPASS_ACCESS` が `"true"` でない場合）
-  - `500` — Gemini API エラー等
+  - `500` — OpenRouter API エラー等
 
 #### `GET /api/history?limit=20`
 
@@ -91,20 +90,19 @@ Cloudflare Worker（promptgen_aiagent）  ← Smart Placement 有効
   ├── 画像バリデーション（形式: PNG/JPEG/WebP、サイズ: ≤6MB）
   ├── キャッシュ確認（同一ユーザー + 同一画像 + 同一ヒント → D1照会）
   ├── R2に画像保存（images/{userKey}/{yyyy}/{mm}/{sha256}.{ext}）
-  ├── Durable Object (GeminiProxy, locationHint: wnam)
-  │     └── Gemini API呼び出し（Vision → 構造化JSON抽出）
+  ├── OpenRouter API呼び出し（Vision → 構造化JSON抽出、DEFAULT→FALLBACK）
   ├── プロンプト組み立て（buildNanoBananaPrompt）
   ├── D1に結果保存
   └── 構造化JSONログ出力（rid ベース）
 ```
 
-### 地域制限対策
+### OpenRouter フォールバック戦略
 
-Gemini API は一部のCloudflareエッジロケーション（アジアなど）からのアクセスを制限しています。この問題を回避するため、Gemini APIの呼び出しを **Durable Object（GeminiProxy）** 経由で行い、`locationHint: "wnam"`（米国西部）を指定しています。加えて、Worker全体に **Smart Placement** を有効化しています。
+OpenRouter 呼び出しは `OPENROUTER_DEFAULT_MODEL` を第一候補として実行し、`429` / `5xx` / 非JSON応答 / JSONスキーマ不一致時は `OPENROUTER_FALLBACK_MODEL` に自動フォールバックします。両モデルで失敗した場合は `500` を返します（厳格JSONモード）。
 
 ### キャッシュ戦略
 
-同一ユーザーが同一画像・同一ヒントで解析を再実行した場合、D1のキャッシュインデックス（`user_key + image_sha256 + hint_sha256`）にヒットすると、Gemini APIを呼ばずにキャッシュ結果を返します（レスポンスの `cache: true` で判別可能）。
+同一ユーザーが同一画像・同一ヒントで解析を再実行した場合、D1のキャッシュインデックス（`user_key + image_sha256 + hint_sha256`）にヒットすると、OpenRouter APIを呼ばずにキャッシュ結果を返します（レスポンスの `cache: true` で判別可能）。
 
 ### 監査ログ
 
@@ -124,8 +122,7 @@ promptgen_aiagent/
 ├── src/
 │   ├── index.ts           # メインWorker（ルーティング・ビジネスロジック・監査ログ）
 │   ├── access.ts          # Cloudflare Access JWT検証・認証
-│   ├── gemini.ts          # Gemini API呼び出し（画像解析 → 構造化JSON）
-│   ├── gemini-do.ts       # Durable Object（Gemini APIプロキシ、地域制限回避）
+│   ├── openrouter.ts      # OpenRouter API呼び出し（画像解析 → 構造化JSON、フォールバック）
 │   ├── prompts.ts         # プロンプトテンプレート組み立て（buildNanoBananaPrompt）
 │   ├── image.ts           # 画像バリデーション・SHA256ハッシュ・ヒント正規化
 │   └── db.ts              # D1データベース操作（キャッシュ照会・レコード保存）
@@ -152,7 +149,7 @@ promptgen_aiagent/
 | `image_sha256` | TEXT | 画像のSHA256ハッシュ |
 | `hint_sha256` | TEXT | ヒントのSHA256ハッシュ |
 | `hint_text` | TEXT | ユーザーが入力したヒント |
-| `extracted_json` | TEXT | Gemini APIの解析結果（JSON） |
+| `extracted_json` | TEXT | OpenRouter APIの解析結果（JSON） |
 | `prompt_en` | TEXT | 生成されたプロンプト |
 | `created_at` | TEXT | 作成日時（ISO8601） |
 
@@ -167,7 +164,7 @@ promptgen_aiagent/
 - Node.js 22+（Volta: 22.22.0）
 - pnpm 10+（`packageManager: pnpm@10.15.1`）
 - Cloudflare アカウント
-- Google AI Studio の API キー
+- OpenRouter の API キー
 - Cloudflare Access の設定（本番環境のみ）
 
 ### インストール
@@ -194,17 +191,21 @@ pnpm exec wrangler r2 bucket create promptgen-images
 |--------|----------|------|
 | `CF_ACCESS_TEAM_DOMAIN` | wrangler.json vars | Cloudflare Access のチームドメイン |
 | `CF_ACCESS_AUD` | wrangler.json vars | Access Application の Audience Tag |
-| `GEMINI_MODEL` | wrangler.json vars | Gemini モデル名（デフォルト: `gemini-3-flash-preview`） |
+| `OPENROUTER_BASE_URL` | wrangler.json vars | OpenRouter API ベースURL（通常 `https://openrouter.ai/api/v1`） |
+| `OPENROUTER_DEFAULT_MODEL` | wrangler.json vars | 優先モデル（例: `openai/gpt-4.1-mini`） |
+| `OPENROUTER_FALLBACK_MODEL` | wrangler.json vars | フォールバックモデル（例: `mistral/mistral-small`） |
+| `OPENROUTER_APP_REFERER` | wrangler.json vars | OpenRouter 任意ヘッダ `HTTP-Referer` |
+| `OPENROUTER_APP_TITLE` | wrangler.json vars | OpenRouter 任意ヘッダ `X-OpenRouter-Title` |
 | `MAX_IMAGE_BYTES` | wrangler.json vars | 画像の最大サイズ（デフォルト: `6291456` = 6MB） |
 | `BYPASS_ACCESS` | wrangler.json vars | `"true"` でCloudflare Access認証をスキップ（ローカル開発用） |
-| `GEMINI_API_KEY` | `wrangler secret put` | Google AI Studio の API キー |
+| `OPENROUTER_API_KEY` | `wrangler secret put` | OpenRouter API キー |
 
 ```bash
 # シークレットの設定（本番）
-pnpm exec wrangler secret put GEMINI_API_KEY --env production
+pnpm exec wrangler secret put OPENROUTER_API_KEY --env production
 
-# （任意）ローカル開発で実際に Gemini を叩く場合
-pnpm exec wrangler secret put GEMINI_API_KEY --env dev
+# （任意）ローカル開発で実際に OpenRouter を叩く場合
+pnpm exec wrangler secret put OPENROUTER_API_KEY --env dev
 ```
 
 ### npm スクリプト

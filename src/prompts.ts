@@ -1,4 +1,4 @@
-import type { Extracted } from "./gemini";
+import type { Extracted } from "./openrouter";
 
 export function buildNanoBananaPrompt(ex: Extracted, hint: string): string {
   const h = hint.trim();

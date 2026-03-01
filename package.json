@@ -1,6 +1,6 @@
 {
   "name": "promptgen_aiagent",
-  "description": "Image to prompt generator powered by Gemini Vision API",
+  "description": "Image to prompt generator powered by OpenRouter Vision-capable models",
   "private": true,
   "type": "module",
   "dependencies": {

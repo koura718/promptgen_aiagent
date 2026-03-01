@@ -1,9 +1,8 @@
 import { requireAccessUser } from "./access";
 import { readAndValidateImage, normalizeHint, sha256HexBytes } from "./image";
-import { analyzeImageToJson, type Extracted } from "./gemini";
+import { analyzeImageToJson, type Extracted } from "./openrouter";
 import { buildNanoBananaPrompt } from "./prompts";
 import { findCached, insertGeneration } from "./db";
-export { GeminiProxy } from "./gemini-do";
 
 export type Env = {
   // Access
@@ -15,12 +14,13 @@ export type Env = {
   R2_IMAGES: R2Bucket;
   DB: D1Database;
 
-  // Gemini
-  GEMINI_API_KEY: string;
-  GEMINI_MODEL: string;
-
-  // Durable Object for Gemini API calls (region-safe)
-  GEMINI_DO: DurableObjectNamespace;
+  // OpenRouter
+  OPENROUTER_API_KEY: string;
+  OPENROUTER_BASE_URL: string;
+  OPENROUTER_DEFAULT_MODEL: string;
+  OPENROUTER_FALLBACK_MODEL?: string;
+  OPENROUTER_APP_REFERER?: string;
+  OPENROUTER_APP_TITLE?: string;
 
   MAX_IMAGE_BYTES: string;
 };
@@ -57,32 +57,6 @@ async function sha256HexText(s: string) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function callGeminiViaProxy(
-  env: Env,
-  mime: string,
-  base64: string,
-  hint: string
-): Promise<Extracted> {
-  const doId = env.GEMINI_DO.newUniqueId();
-  const stub = env.GEMINI_DO.get(doId);
-  const res = await stub.fetch("https://do-internal/analyze", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      apiKey: env.GEMINI_API_KEY,
-      model: env.GEMINI_MODEL,
-      mime,
-      base64,
-      hint,
-    }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: "DO proxy error" })) as any;
-    throw new Error(body.error || `GeminiProxy returned ${res.status}`);
-  }
-  return (await res.json()) as Extracted;
-}
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -104,8 +78,9 @@ export default {
 
       if (url.pathname === "/api/analyze" && req.method === "POST") {
         // Fail fast on missing configuration (avoid confusing upstream errors)
-        requireNonEmptyEnv(env.GEMINI_MODEL, "GEMINI_MODEL");
-        requireNonEmptyEnv(env.GEMINI_API_KEY, "GEMINI_API_KEY");
+        requireNonEmptyEnv(env.OPENROUTER_API_KEY, "OPENROUTER_API_KEY");
+        requireNonEmptyEnv(env.OPENROUTER_BASE_URL, "OPENROUTER_BASE_URL");
+        requireNonEmptyEnv(env.OPENROUTER_DEFAULT_MODEL, "OPENROUTER_DEFAULT_MODEL");
 
         const ct = req.headers.get("content-type") ?? "";
         if (!ct.includes("multipart/form-data")) {
@@ -155,7 +130,7 @@ export default {
           }
         });
 
-        // Gemini analyze (vision -> JSON) via Durable Object in US region
+        // OpenRouter analyze (vision -> JSON) with model fallback
         const uint8 = new Uint8Array(img.bytes);
         let binary = "";
         const chunkSize = 8192;
@@ -163,7 +138,7 @@ export default {
           binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
         }
         const base64 = btoa(binary);
-        const extracted = await callGeminiViaProxy(env, img.mime, base64, hint);
+        const { extracted, model } = await analyzeImageToJson(env, img.mime, base64, hint, rid);
 
         // Build prompt
         const promptEn = buildNanoBananaPrompt(extracted, hint);
@@ -186,7 +161,7 @@ export default {
 
         console.log(JSON.stringify({
           rid, event: "analyze_ok", user: user.userKey, id, image_sha256: img.sha256,
-          hint_sha256: hintSha, path: url.pathname, ms: Date.now() - start
+          hint_sha256: hintSha, model, path: url.pathname, ms: Date.now() - start
         }));
 
         return json({

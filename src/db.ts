@@ -1,4 +1,4 @@
-import type { Extracted } from "./gemini";
+import type { Extracted } from "./openrouter";
 
 export type DbEnv = { DB: D1Database };
 
