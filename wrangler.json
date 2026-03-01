@@ -6,6 +6,7 @@
   "account_id": "334a2b0f2b4101e519fc0a708ad56e21",
   "env": {
     "production": {
+      "name": "promptgen-aiagent",
       "vars": {
         "CF_ACCESS_TEAM_DOMAIN": "https://korawin.cloudflareaccess.com",
         "CF_ACCESS_AUD": "2f9181fbec51ff58fc646ce1e021d61b9b160f0a5c6e4170d4afed3b617e6ced",
@@ -27,6 +28,14 @@
           "binding": "DB",
           "database_id": "c2356af6-e781-4b52-a7c7-c13d76621a9f",
           "database_name": "promptgen-db"
+        }
+      ],
+      "migrations": [
+        {
+          "tag": "v2_delete_gemini_proxy",
+          "deleted_classes": [
+            "GeminiProxy"
+          ]
         }
       ]
     },
